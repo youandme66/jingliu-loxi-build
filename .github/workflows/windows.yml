@@ -1,5 +1,8 @@
 name: Loxi Windows
 on:
+  push:
+    branches: [main]
+    paths: ['build.ps1', 'prepare.mjs', 'sdk.json', '.github/workflows/windows.yml']
   workflow_dispatch:
     inputs:
       arch:
@@ -30,11 +33,11 @@ jobs:
       - name: Compile and hash
         shell: pwsh
         env:
-          ARCH: ${{ inputs.arch }}
+          ARCH: ${{ inputs.arch || '86' }}
         run: ./build.ps1 -Arch $env:ARCH
       - uses: actions/upload-artifact@v4
         with:
-          name: loxi-windows-${{ inputs.arch }}
+          name: loxi-windows-${{ inputs.arch || '86' }}
           path: output/
           if-no-files-found: error
           retention-days: 3
