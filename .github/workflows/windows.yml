@@ -1,0 +1,40 @@
+name: Loxi Windows
+on:
+  workflow_dispatch:
+    inputs:
+      arch:
+        description: GPU target (86 is experimental)
+        type: choice
+        options: ['86', '89', '120', 'all']
+        default: '86'
+permissions:
+  contents: read
+jobs:
+  compile:
+    runs-on: windows-2022
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: locraftapp/locavatar
+          ref: 86a6b1be73b1b3a109edbff6094cb9ea158391ed
+          path: upstream
+          persist-credentials: false
+          sparse-checkout: |
+            engines/nvidia/loxi-edit
+            third_party
+            licenses
+      - name: Compile and hash
+        shell: pwsh
+        env:
+          ARCH: ${{ inputs.arch }}
+        run: ./build.ps1 -Arch $env:ARCH
+      - uses: actions/upload-artifact@v4
+        with:
+          name: loxi-windows-${{ inputs.arch }}
+          path: output/
+          if-no-files-found: error
+          retention-days: 3

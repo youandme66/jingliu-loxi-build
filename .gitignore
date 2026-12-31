@@ -1,0 +1,8 @@
+/upstream/
+/output/
+/build-*/
+*.exe
+*.dll
+*.zip
+*.safetensors
+.env*
