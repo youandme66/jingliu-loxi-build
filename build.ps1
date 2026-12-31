@@ -26,7 +26,7 @@ $targets=if ($Arch -eq 'all') {'86','89','120'} else {$Arch}
 foreach ($target in $targets) {
   Invoke-Checked node @('prepare.mjs','upstream',$target)
   $dir="build-$target"
-  Invoke-Checked cmake @('-S','upstream/engines/nvidia/loxi-edit/native','-B',$dir,'-G','Ninja','-DCMAKE_BUILD_TYPE=Release',"-DCMAKE_CUDA_ARCHITECTURES=$target","-DCUDAToolkit_ROOT=$sdk","-DLOCAVATAR_CUDNN_ROOT=$sdk")
+  Invoke-Checked cmake @('-S','upstream/engines/nvidia/loxi-edit/native','-B',$dir,'-G','Ninja','-DCMAKE_BUILD_TYPE=Release','-DCMAKE_CUDA_FLAGS=-Xcompiler=/Zc:__cplusplus',"-DCMAKE_CUDA_ARCHITECTURES=$target","-DCUDAToolkit_ROOT=$sdk","-DLOCAVATAR_CUDNN_ROOT=$sdk")
   Invoke-Checked cmake @('--build',$dir,'--target','loxi_native','--parallel','2')
   $out="output/sm$target"
   New-Item -Type Directory $out | Out-Null
