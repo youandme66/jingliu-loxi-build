@@ -8,6 +8,8 @@ Set-Location $PSScriptRoot
 $vs = & 'C:\Program Files (x86)\Microsoft Visual Studio\Installer\vswhere.exe' -latest -version '[17.0,18.0)' -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath
 Import-Module "$vs\Common7\Tools\Microsoft.VisualStudio.DevShell.dll"
 Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
+Invoke-Checked cl.exe @('/nologo','/std:c++17','/EHsc','stream-test.cpp','/Fe:stream-test.exe')
+Invoke-Checked "$PSScriptRoot/stream-test.exe" @()
 $sdk=Join-Path $env:RUNNER_TEMP 'loxi-sdk'
 New-Item -Type Directory -Path $sdk,output | Out-Null
 foreach ($pkg in (Get-Content sdk.json -Raw | ConvertFrom-Json)) {

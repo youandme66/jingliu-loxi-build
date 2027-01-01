@@ -2,7 +2,7 @@ name: Loxi Windows
 on:
   push:
     branches: [main]
-    paths: ['build.ps1', 'prepare.mjs', 'sdk.json', '.github/workflows/windows.yml']
+    paths: ['build.ps1', 'prepare.mjs', 'stream-state.h', 'stream-test.cpp', 'sdk.json', '.github/workflows/windows.yml']
   workflow_dispatch:
     inputs:
       arch:

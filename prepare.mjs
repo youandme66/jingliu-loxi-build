@@ -16,6 +16,7 @@ function patch(before, after) {
 patch(
   '#include <algorithm>',
   `#include <algorithm>
+#include "stream-state.h"
 #include <io.h>
 #include <fcntl.h>`
 )
@@ -46,30 +47,38 @@ patch(
   'vid_rgb = decode_video_via_ffmpeg(input_video, width, height, max_frames, orig_count);',
   `vid_rgb;
     if(camera){
-        orig_count=125;
+        if (!active_segments_arg.empty()) return 6;
+        orig_count=9;
         vid_rgb.resize(size_t(width)*height*3*orig_count);
     }else {vid_rgb=decode_video_via_ffmpeg(input_video,width,height,max_frames,orig_count); if(orig_count<5)return 4;}`
 )
+fs.copyFileSync(new URL('./stream-state.h', import.meta.url), join(root,'engines/nvidia/loxi-edit/native/src/stream-state.h'))
+patch('    int max_seg_chunks = total_chunks;', '    int max_seg_chunks = camera ? JlStreamState::poolSize : total_chunks;')
+patch('    auto run_dit_chunk =', '    JlStreamState live;\n    auto run_dit_chunk =')
+patch('d_noise_chunk[cid];','d_noise_chunk[camera ? live.noise : cid];')
+patch('dit.run_chunk(cid, d_ref_lat,','dit.run_chunk(camera ? live.stage : cid, d_ref_lat,')
+patch('            for (int cid = 0; cid < n_chunks; ++cid) {',
+      '            for (int cid = 0; camera || cid < n_chunks; cid = camera ? 1 : cid + 1) {')
 patch(
   '                encode_chunk_cond(src_base, cid, d_cond_lat[0], vae_stream);',
-  `                if(camera){
-                    const size_t bytes = (cid==0 ? 5 : 4)*frame_bytes;
-                    if(fread(vid_rgb.data()+size_t(cursor)*frame_bytes,1,bytes,stdin)!=bytes) std::exit(0);
+  `                if (camera) {
+                    const size_t bytes = live.frames() * frame_bytes;
+                    auto* dst = vid_rgb.data() + live.offset() * frame_bytes;
+                    const size_t got = fread(dst, 1, bytes, stdin);
+                    if (got != bytes) std::exit(got == 0 && feof(stdin) ? 0 : 7);
                 }
                 encode_chunk_cond(src_base, cid, d_cond_lat[0], vae_stream);`
 )
 patch(
   '                copy_clamped(cursor, got_f);',
-  `                if(camera){
-                    const size_t bytes=size_t(got_f)*out_frame_bytes;
-                    if(fwrite(h_pinned_out,1,bytes,jl_out)!=bytes || fflush(jl_out)) std::exit(0);
-                }else copy_clamped(cursor, got_f);`
-)
-patch(
-  '        run_stream(vid_rgb.data(), out_rgb.data(), out_pix_total, total_chunks, stats, total_s);',
-  `        do {
-            run_stream(vid_rgb.data(), out_rgb.data(), out_pix_total, total_chunks, stats, total_s);
-        } while(camera);`
+  `                if (camera) {
+                    if (got_f != live.frames()) std::exit(8);
+                    const size_t bytes = size_t(got_f) * out_frame_bytes;
+                    if (fwrite(h_pinned_out, 1, bytes, jl_out) != bytes || fflush(jl_out)) std::exit(9);
+                    live.advance(d_noise_chunk, rng);
+                    continue; // Keep caches alive; skip clip statistics and cursor accumulation.
+                }
+                copy_clamped(cursor, got_f);`
 )
 fs.writeFileSync(join(root, path), src)
 
